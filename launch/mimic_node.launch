@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<launch>
+    <arg name="start" default="true"/>
+    
+    <!-- ========================================= -->
+    <!-- COMPLETE AINEX BASE SYSTEM (FLATTENED)   -->
+    <!-- All includes expanded with absolute paths -->
+    <!-- ========================================= -->
+    
+    <!-- 1. SENSOR NODE (ainex_sdk) -->
+    <node name="sensor" pkg="ainex_sdk" type="sensor_node.py" required="true" output="screen"/>
+    
+    <!-- 2. ROS ROBOT CONTROLLER (servo control core) -->
+    <arg name="freq" default="100"/>
+    <arg name="imu_link" default="imu_link"/>
+    <node name="ros_robot_controller" pkg="ros_robot_controller" type="ros_robot_controller_node.py" 
+          required="true" output="screen">
+        <param name="freq" value="$(arg freq)"/>
+        <param name="imu_frame" value="$(arg imu_link)"/>
+        <rosparam file="/home/ubuntu/ros_ws/src/ainex_calibration/config/mag_calib.yaml" command="load"/>
+    </node>
+    
+    <!-- 3. AINEX CONTROLLER (gait and motion control) -->
+    <arg name="gazebo_sim" default="false"/>
+    <node pkg="ainex_kinematics" type="ainex_controller.py" name="ainex_controller" output="screen">
+        <rosparam file="/home/ubuntu/ros_ws/src/ainex_driver/ainex_kinematics/config/init_pose.yaml" command="load"/>
+        <rosparam file="/home/ubuntu/ros_ws/src/ainex_driver/ainex_kinematics/config/servo_controller.yaml" command="load"/>
+        <param name="gazebo_sim" value="$(arg gazebo_sim)"/>
+    </node>
+    
+    <!-- 4. IMU CALIBRATION -->
+    <arg name="imu_raw_topic" default="/ros_robot_controller/imu_raw"/>
+    <node name="imu_calib" pkg="imu_calib" type="apply_calib" output="screen">
+        <param name="calib_file" value="/home/ubuntu/ros_ws/src/ainex_calibration/config/imu_calib.yaml"/>
+        <remap from="raw" to="$(arg imu_raw_topic)"/>
+        <remap from="corrected" to="imu_corrected"/>
+    </node>
+    
+    <!-- 5. IMU FILTER -->
+    <arg name="use_mag" default="true"/>
+    <arg name="mag_topic" default="/ros_robot_controller/mag"/>
+    <arg name="imu_topic" default="imu"/>
+    <node name="imu_filter" pkg="imu_complementary_filter" type="complementary_filter_node">
+        <param name="use_mag" value="$(arg use_mag)"/>
+        <param name="gain_acc" value="0.2"/>
+        <param name="bias_alpha" value="0.2"/>
+        <param name="do_bias_estimation" value="true"/>
+        <param name="do_adaptive_gain" value="true"/>
+        <remap from="imu/data_raw" to="imu_corrected"/>
+        <remap from="imu/data" to="$(arg imu_topic)"/>
+        <remap from="imu/mag" to="$(arg mag_topic)"/>
+    </node>
+    
+    <!-- ========================================= -->
+    <!-- 6. HUMANOID MIMIC NODE (pose imitation)  -->
+    <!-- ========================================= -->
+    <node pkg="humanoid_mimic" type="mimic_node.py" name="mimic_node" output="screen">
+        <param name="start" value="$(arg start)"/>
+    </node>
+    
+</launch>

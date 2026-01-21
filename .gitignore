@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.log
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+
+# ROS
+devel/
+build/
+install/
+.catkin_workspace
+*.workspace
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+*.backup
+*.broken
+*.bak
+*.old
+*.orig
+
+# Test results
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# Camera/Video
+*.avi
+*.mp4
+*.mov
+recordings/
+
+# Logs
+logs/
+*.log
